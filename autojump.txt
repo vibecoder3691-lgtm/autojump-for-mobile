@@ -1,0 +1,63 @@
+-- Mobile Auto Jump
+-- Toggle ON/OFF using GUI
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local enabled = false
+local connection
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "AutoJumpGUI"
+gui.ResetOnSpawn = false
+gui.Parent = game:GetService("CoreGui")
+
+local button = Instance.new("TextButton")
+button.Size = UDim2.new(0, 140, 0, 45)
+button.Position = UDim2.new(0.5, -70, 0.7, 0)
+button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+button.TextColor3 = Color3.new(1, 1, 1)
+button.TextSize = 16
+button.Text = "Auto Jump: OFF"
+button.Parent = gui
+
+local function setupCharacter(character)
+    local humanoid = character:WaitForChild("Humanoid")
+
+    if connection then
+        connection:Disconnect()
+    end
+
+    connection = RunService.Heartbeat:Connect(function()
+        if not enabled then return end
+
+        if humanoid.Health > 0
+            and humanoid.FloorMaterial ~= Enum.Material.Air then
+
+            humanoid.Jump = true
+        end
+    end)
+end
+
+button.MouseButton1Click:Connect(function()
+    enabled = not enabled
+
+    button.Text = enabled
+        and "Auto Jump: ON"
+        or "Auto Jump: OFF"
+
+    button.BackgroundColor3 = enabled
+        and Color3.fromRGB(30, 150, 70)
+        or Color3.fromRGB(35, 35, 35)
+end)
+
+player.CharacterAdded:Connect(setupCharacter)
+
+if player.Character then
+    setupCharacter(player.Character)
+end
+
+print("Mobile Auto Jump loaded!")
