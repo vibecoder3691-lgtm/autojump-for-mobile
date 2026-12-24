@@ -1,27 +1,20 @@
 
--- LUNYX | AUTO HOP V5
--- V3 jump logic + draggable mobile GUI
--- No artificial jump cooldown
+-- LUNYX | AUTO HOP V3 UNCAPPED
+-- Mobile GUI | Ground Raycast | No Artificial Cooldown
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UIS = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-if _G.LunyxHopConnection then
-    _G.LunyxHopConnection:Disconnect()
-end
+local GROUND_DISTANCE = 4.5
 
 local old = playerGui:FindFirstChild("LunyxAutoJump")
 if old then old:Destroy() end
 
 local enabled = false
-local humanoid
-local character
-local root
-local lastJump = 0
+local character, humanoid, root
 
 -- GUI
 local gui = Instance.new("ScreenGui")
@@ -30,85 +23,25 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 999
 gui.Parent = playerGui
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(190, 90)
-main.Position = UDim2.new(0.5, -95, 0.7, 0)
-main.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-main.BorderSizePixel = 0
-main.Parent = gui
-
-Instance.new("UICorner", main).CornerRadius =
-    UDim.new(0, 10)
-
--- Drag header
-local header = Instance.new("TextButton")
-header.Size = UDim2.new(1, 0, 0, 30)
-header.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
-header.Text = "LUNYX | DRAG HERE"
-header.TextColor3 = Color3.new(1, 1, 1)
-header.Font = Enum.Font.GothamBold
-header.TextSize = 12
-header.Parent = main
-
--- Toggle
 local button = Instance.new("TextButton")
-button.Size = UDim2.new(1, -16, 0, 43)
-button.Position = UDim2.fromOffset(8, 38)
-button.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
-button.Text = "AUTO HOP: OFF"
+button.Size = UDim2.fromOffset(165, 48)
+button.Position = UDim2.new(0.5, -82, 0.75, 0)
+button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 button.TextColor3 = Color3.new(1, 1, 1)
+button.Text = "AUTO HOP: OFF"
+button.TextSize = 15
 button.Font = Enum.Font.GothamBold
-button.TextSize = 14
-button.Parent = main
+button.Parent = gui
 
-Instance.new("UICorner", button).CornerRadius =
-    UDim.new(0, 8)
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = button
 
--- Draggable GUI
-local dragging = false
-local dragStart
-local startPosition
-
-header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-
-        dragging = true
-        dragStart = input.Position
-        startPosition = main.Position
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if dragging then
-        if input.UserInputType == Enum.UserInputType.Touch
-            or input.UserInputType == Enum.UserInputType.MouseMovement then
-
-            local delta = input.Position - dragStart
-
-            main.Position = UDim2.new(
-                startPosition.X.Scale,
-                startPosition.X.Offset + delta.X,
-                startPosition.Y.Scale,
-                startPosition.Y.Offset + delta.Y
-            )
-        end
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch
-        or input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = false
-    end
-end)
-
--- Character
+-- Character setup
 local function setupCharacter(char)
     character = char
     humanoid = char:WaitForChild("Humanoid")
     root = char:WaitForChild("HumanoidRootPart")
-    lastJump = 0
 end
 
 player.CharacterAdded:Connect(setupCharacter)
@@ -117,13 +50,15 @@ if player.Character then
     setupCharacter(player.Character)
 end
 
--- Jump detection
+-- Ground detection
 local function isGrounded()
     if not character or not root or not humanoid then
         return false
     end
 
-    if humanoid.Health <= 0 then return false end
+    if humanoid.Health <= 0 then
+        return false
+    end
 
     if humanoid.FloorMaterial ~= Enum.Material.Air then
         return true
@@ -135,11 +70,12 @@ local function isGrounded()
 
     local result = workspace:Raycast(
         root.Position,
-        Vector3.new(0, -3.5, 0),
+        Vector3.new(0, -GROUND_DISTANCE, 0),
         params
     )
 
-    return result ~= nil and result.Distance <= 3.5
+    return result ~= nil
+        and result.Distance <= GROUND_DISTANCE
 end
 
 -- Toggle
@@ -152,23 +88,21 @@ button.Activated:Connect(function()
 
     button.BackgroundColor3 = enabled
         and Color3.fromRGB(25, 150, 75)
-        or Color3.fromRGB(55, 55, 60)
+        or Color3.fromRGB(35, 35, 35)
 end)
 
--- Jump loop
-_G.LunyxHopConnection = RunService.Heartbeat:Connect(function()
-    if not enabled or not humanoid or not root then return end
+-- Uncapped jump loop
+local connection = RunService.Heartbeat:Connect(function()
+    if not enabled then return end
+    if not humanoid or not root then return end
     if not root.Parent or humanoid.Health <= 0 then return end
 
     if isGrounded() then
-        if os.clock() - lastJump >= 0.05 then
-            lastJump = os.clock()
-            humanoid.Jump = true
-            humanoid:ChangeState(
-                Enum.HumanoidStateType.Jumping
-            )
-        end
+        humanoid.Jump = true
+        humanoid:ChangeState(
+            Enum.HumanoidStateType.Jumping
+        )
     end
 end)
 
-print("Lunyx Auto Hop V5 loaded!")
+print("Lunyx Auto Hop V3 Uncapped loaded!")
