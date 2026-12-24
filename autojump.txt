@@ -1,6 +1,6 @@
 
--- LUNYX | AUTO HOP V3
--- Mobile GUI | Ground Raycast | 10ms Cooldown
+-- LUNYX | AUTO HOP V3 - LANDING LOCK
+-- Mobile GUI | Landing Detection | 50ms Cooldown
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -8,8 +8,7 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local GROUND_DISTANCE = 4.5
-local JUMP_COOLDOWN = 0.010
+local JUMP_COOLDOWN = 0.050
 
 local old = playerGui:FindFirstChild("LunyxAutoJump")
 if old then old:Destroy() end
@@ -17,6 +16,8 @@ if old then old:Destroy() end
 local enabled = false
 local character, humanoid, root
 local lastJump = 0
+local canJump = false
+local stateConnection
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "LunyxAutoJump"
@@ -39,41 +40,31 @@ corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = button
 
 local function setupCharacter(char)
+    if stateConnection then
+        stateConnection:Disconnect()
+        stateConnection = nil
+    end
+
     character = char
     humanoid = char:WaitForChild("Humanoid")
     root = char:WaitForChild("HumanoidRootPart")
+
     lastJump = 0
+    canJump = humanoid.FloorMaterial ~= Enum.Material.Air
+
+    stateConnection = humanoid.StateChanged:Connect(
+        function(_, newState)
+            if newState == Enum.HumanoidStateType.Landed then
+                canJump = true
+            end
+        end
+    )
 end
 
 player.CharacterAdded:Connect(setupCharacter)
 
 if player.Character then
     setupCharacter(player.Character)
-end
-
-local function isGrounded()
-    if not character or not root or not humanoid then
-        return false
-    end
-
-    if humanoid.Health <= 0 then return false end
-
-    if humanoid.FloorMaterial ~= Enum.Material.Air then
-        return true
-    end
-
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {character}
-
-    local result = workspace:Raycast(
-        root.Position,
-        Vector3.new(0, -GROUND_DISTANCE, 0),
-        params
-    )
-
-    return result ~= nil
-        and result.Distance <= GROUND_DISTANCE
 end
 
 button.Activated:Connect(function()
@@ -92,10 +83,12 @@ RunService.Heartbeat:Connect(function()
     if not enabled then return end
     if not humanoid or not root then return end
     if not root.Parent or humanoid.Health <= 0 then return end
+    if not canJump then return end
 
     local now = os.clock()
 
-    if now - lastJump >= JUMP_COOLDOWN and isGrounded() then
+    if now - lastJump >= JUMP_COOLDOWN then
+        canJump = false
         lastJump = now
 
         humanoid.Jump = true
@@ -105,4 +98,4 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
-print("Lunyx Auto Hop V3 | 10ms loaded!")
+print("Lunyx Auto Hop V3 | 50ms loaded!")
