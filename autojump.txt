@@ -1,90 +1,66 @@
 
--- LUNYX | Mobile Auto Jump
--- Touch GUI | Automatic jumping | Respawn support
+-- LUNYX | Universal Surface Auto Hop
+-- Mobile GUI | Continuous grounded jumping
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local oldGui = playerGui:FindFirstChild("AutoJumpGUI")
-if oldGui then oldGui:Destroy() end
+local old = playerGui:FindFirstChild("LunyxAutoJump")
+if old then old:Destroy() end
 
 local enabled = false
 local humanoid
-local stateConnection
-local lastJump = 0
+local loop
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "AutoJumpGUI"
+gui.Name = "LunyxAutoJump"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 999999
 gui.Parent = playerGui
 
 local button = Instance.new("TextButton")
-button.Name = "Toggle"
-button.Size = UDim2.fromOffset(155, 48)
-button.Position = UDim2.new(0.5, -77, 0.72, 0)
+button.Size = UDim2.fromOffset(165, 48)
+button.Position = UDim2.new(0.5, -82, 0.75, 0)
 button.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
 button.TextColor3 = Color3.new(1, 1, 1)
-button.Text = "AUTO JUMP: OFF"
+button.Text = "AUTO HOP: OFF"
 button.TextSize = 15
 button.Font = Enum.Font.GothamBold
-button.BorderSizePixel = 0
-button.Active = true
-button.Visible = true
-button.ZIndex = 5
 button.Parent = gui
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 10)
-corner.Parent = button
+Instance.new("UICorner", button).CornerRadius =
+    UDim.new(0, 10)
 
-local function jump()
-    if not enabled or not humanoid then return end
-    if humanoid.Health <= 0 then return end
-    if humanoid.FloorMaterial == Enum.Material.Air then return end
-
-    if os.clock() - lastJump < 0.25 then return end
-    lastJump = os.clock()
-
-    humanoid.Jump = true
+local function bindCharacter(character)
+    humanoid = character:WaitForChild("Humanoid")
 end
 
-local function setupCharacter(character)
-    if stateConnection then
-        stateConnection:Disconnect()
-        stateConnection = nil
-    end
+player.CharacterAdded:Connect(bindCharacter)
 
-    humanoid = character:WaitForChild("Humanoid")
-
-    stateConnection = humanoid.StateChanged:Connect(function(_, newState)
-        if enabled and newState == Enum.HumanoidStateType.Landed then
-            task.delay(0.08, jump)
-        end
-    end)
+if player.Character then
+    bindCharacter(player.Character)
 end
 
 button.Activated:Connect(function()
     enabled = not enabled
 
-    button.Text = enabled and "AUTO JUMP: ON" or "AUTO JUMP: OFF"
-
+    button.Text = enabled and "AUTO HOP: ON" or "AUTO HOP: OFF"
     button.BackgroundColor3 = enabled
         and Color3.fromRGB(25, 150, 75)
         or Color3.fromRGB(35, 35, 35)
+end)
 
-    if enabled then
-        jump()
+loop = RunService.Heartbeat:Connect(function()
+    if not enabled or not humanoid then return end
+    if humanoid.Health <= 0 then return end
+
+    if humanoid.FloorMaterial ~= Enum.Material.Air
+        and humanoid:GetState() ~= Enum.HumanoidStateType.Jumping then
+
+        humanoid.Jump = true
     end
 end)
 
-player.CharacterAdded:Connect(setupCharacter)
-
-if player.Character then
-    setupCharacter(player.Character)
-end
-
-print("Lunyx Auto Jump loaded!")
+print("Lunyx Universal Auto Hop loaded!")
