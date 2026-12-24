@@ -1,23 +1,24 @@
 
--- LUNYX | AUTO HOP V2
--- Mobile GUI | Any walkable surface | Respawn support
+
+-- LUNYX | CEILING BHOP V3
+-- Mobile GUI | Ground raycast | Continuous hopping
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- Cleanup previous version
 local old = playerGui:FindFirstChild("LunyxAutoJump")
 if old then old:Destroy() end
 
 local enabled = false
-local humanoid
-local stateConnection
+local character, humanoid, root
 local lastJump = 0
-local cooldown = 0.18
 
--- GUI
+local JUMP_INTERVAL = 0.14
+local GROUND_DISTANCE = 4.5
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "LunyxAutoJump"
 gui.ResetOnSpawn = false
@@ -38,45 +39,44 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 10)
 corner.Parent = button
 
-local function canJump()
-    if not humanoid or humanoid.Health <= 0 then
+local function setupCharacter(char)
+    character = char
+    humanoid = char:WaitForChild("Humanoid")
+    root = char:WaitForChild("HumanoidRootPart")
+    lastJump = os.clock()
+end
+
+player.CharacterAdded:Connect(setupCharacter)
+
+if player.Character then
+    setupCharacter(player.Character)
+end
+
+local function isGrounded()
+    if not character or not root or not humanoid then
         return false
     end
 
-    local state = humanoid:GetState()
-
-    return state == Enum.HumanoidStateType.Landed
-        or state == Enum.HumanoidStateType.Running
-        or state == Enum.HumanoidStateType.RunningNoPhysics
-end
-
-local function jump()
-    if not enabled or not canJump() then return end
-    if os.clock() - lastJump < cooldown then return end
-
-    lastJump = os.clock()
-
-    humanoid:ChangeState(
-        Enum.HumanoidStateType.Jumping
-    )
-end
-
-local function setupCharacter(character)
-    if stateConnection then
-        stateConnection:Disconnect()
-        stateConnection = nil
+    if humanoid.Health <= 0 then
+        return false
     end
 
-    humanoid = character:WaitForChild("Humanoid")
-    lastJump = 0
+    if humanoid.FloorMaterial ~= Enum.Material.Air then
+        return true
+    end
 
-    stateConnection = humanoid.StateChanged:Connect(
-        function(_, newState)
-            if enabled and newState == Enum.HumanoidStateType.Landed then
-                task.defer(jump)
-            end
-        end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {character}
+
+    local result = workspace:Raycast(
+        root.Position,
+        Vector3.new(0, -GROUND_DISTANCE, 0),
+        params
     )
+
+    return result ~= nil
+        and result.Distance <= GROUND_DISTANCE
 end
 
 button.Activated:Connect(function()
@@ -89,16 +89,25 @@ button.Activated:Connect(function()
     button.BackgroundColor3 = enabled
         and Color3.fromRGB(25, 150, 75)
         or Color3.fromRGB(35, 35, 35)
+end)
 
-    if enabled then
-        jump()
+RunService.Heartbeat:Connect(function()
+    if not enabled then return end
+    if not humanoid or not root then return end
+    if not root.Parent then return end
+
+    if os.clock() - lastJump < JUMP_INTERVAL then
+        return
+    end
+
+    if isGrounded() then
+        lastJump = os.clock()
+
+        humanoid.Jump = true
+        humanoid:ChangeState(
+            Enum.HumanoidStateType.Jumping
+        )
     end
 end)
 
-player.CharacterAdded:Connect(setupCharacter)
-
-if player.Character then
-    setupCharacter(player.Character)
-end
-
-print("Lunyx Auto Hop V2 loaded")
+print("Lunyx Ceiling Bhop V3 loaded")
