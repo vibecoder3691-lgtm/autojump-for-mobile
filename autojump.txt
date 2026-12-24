@@ -1,6 +1,6 @@
 
 -- LUNYX | AUTO HOP V3
--- Mobile GUI | Ground Raycast | 4ms Cooldown
+-- Mobile GUI | Ground Raycast | 10ms Cooldown
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -9,7 +9,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 local GROUND_DISTANCE = 4.5
-local JUMP_COOLDOWN = 0.004
+local JUMP_COOLDOWN = 0.010
 
 local old = playerGui:FindFirstChild("LunyxAutoJump")
 if old then old:Destroy() end
@@ -105,4 +105,4 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
-print("Lunyx Auto Hop V3 | 4ms loaded!")
+print("Lunyx Auto Hop V3 | 10ms loaded!")
